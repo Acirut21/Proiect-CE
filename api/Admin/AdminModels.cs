@@ -20,7 +20,7 @@ public record ProductListItemDto(
 public record ProductDetailDto(
     int Id, string Name, string Slug, string Description,
     decimal Price, decimal? PreviousPrice, bool IsOnSale, int Stock,
-    string ManufacturerName, string? ManufacturerLogoPath,
+    string ManufacturerName, string? ManufacturerLogoPath, string Model,
     int CategoryId, int SubcategoryId,
     IReadOnlyList<string> DeliveryMethods,
     IReadOnlyList<ImageDto> Images,
@@ -96,6 +96,9 @@ public class ProductForm
     [StringLength(100, ErrorMessage = "Manufacturer name cannot exceed 100 characters.")]
     public string? ManufacturerName { get; set; }
 
+    [StringLength(100, ErrorMessage = "Model cannot exceed 100 characters.")]
+    public string? Model { get; set; }
+
     [Required(ErrorMessage = "Please select a subcategory.")]
     [Range(1, int.MaxValue, ErrorMessage = "Please select a valid subcategory.")]
     public int? SubcategoryId { get; set; }
@@ -109,4 +112,32 @@ public class ProductForm
     public List<IFormFile> Images { get; set; } = [];
 
     public IFormFile? ManufacturerLogo { get; set; }
+}
+
+// ── Coduri bonus ─────────────────────────────────────────────────────────────
+
+public record BonusCodeDto(
+    int Id, string Code, int Percent, decimal MinOrderValue,
+    DateTime? ExpiresAt, int? MaxUses, int UsedCount, bool IsActive);
+
+public class BonusCodeRequest
+{
+    [Required(ErrorMessage = "Code is required.")]
+    [StringLength(40, MinimumLength = 3, ErrorMessage = "Code must be between 3 and 40 characters.")]
+    [RegularExpression(@"^[A-Za-z0-9\-_]+$", ErrorMessage = "Code can only contain letters, numbers, hyphens and underscores.")]
+    public string Code { get; set; } = "";
+
+    [Range(1, 100, ErrorMessage = "Discount must be between 1 and 100 percent.")]
+    public int Percent { get; set; }
+
+    [Range(0, 1000000, ErrorMessage = "Minimum order value must be between 0 and 1,000,000.")]
+    public decimal MinOrderValue { get; set; }
+
+    /// <summary>Ultima zi de valabilitate (inclusiv), sau null.</summary>
+    public DateTime? ExpiresAt { get; set; }
+
+    [Range(1, 1000000, ErrorMessage = "Usage limit must be at least 1.")]
+    public int? MaxUses { get; set; }
+
+    public bool IsActive { get; set; } = true;
 }
