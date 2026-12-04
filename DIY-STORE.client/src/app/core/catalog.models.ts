@@ -38,6 +38,30 @@ export interface NamedSlug {
   slug: string;
 }
 
+export interface Review {
+  id: number;
+  userName: string;
+  rating: number;
+  title: string;
+  comment: string;
+  createdAt: string;
+}
+
+export interface ReviewRequest {
+  productId: number;
+  rating: number;
+  title: string;
+  comment: string;
+}
+
+export interface ShopStock {
+  shopId: number;
+  city: string;
+  address: string;
+  phone: string;
+  inStock: boolean;
+}
+
 export interface ProductDetailPage {
   id: number;
   name: string;
@@ -49,12 +73,15 @@ export interface ProductDetailPage {
   stock: number;
   manufacturerName: string;
   manufacturerLogoPath: string | null;
+  model: string;
   category: NamedSlug;
   subcategory: NamedSlug;
   deliveryMethods: ('Courier' | 'StorePickup')[];
   images: string[];
   specifications: { name: string; value: string }[];
   similar: ProductCard[];
+  reviews: Review[];
+  shops: ShopStock[];
 }
 
 export interface HomeData {
@@ -72,4 +99,34 @@ export interface ProductQuery {
   perPage?: string;
   page?: string;
   q?: string;
+  /** Filtrul avansat, serializat (vezi product-filter.ts). */
+  filter?: string;
+  /** Filtre de magazin: producatori, doar pe stoc, nota minima, livrare, specificatii ("Nume|Valoare"), ordonare. */
+  brand?: string | string[];
+  inStock?: string;
+  minRating?: string;
+  delivery?: string | string[];
+  spec?: string | string[];
+  sort?: string;
+}
+
+export interface FacetValue {
+  value: string;
+  count: number;
+}
+
+export interface Facets {
+  brands: FacetValue[];
+  minPrice: number | null;
+  maxPrice: number | null;
+  inStock: number;
+  onSale: number;
+  delivery: FacetValue[];
+  ratings: { minRating: number; count: number }[];
+  specs: { name: string; values: FacetValue[] }[];
+}
+
+export interface FilterOptions {
+  suppliers: string[];
+  models: string[];
 }

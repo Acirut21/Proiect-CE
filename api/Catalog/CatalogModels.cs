@@ -25,15 +25,45 @@ public record NamedSlugDto(string Name, string Slug);
 
 public record SpecificationItemDto(string Name, string Value);
 
+public record ShopDto(
+    int Id, string City, string Address, string Hours, string Phone, string Email, string Slug, string? ImagePath);
+
+/// <summary>Un magazin cu starea produsului in el (pagina produsului).</summary>
+public record ShopStockDto(int ShopId, string City, string Address, string Phone, bool InStock);
+
+public record ReviewDto(int Id, string UserName, int Rating, string Title, string Comment, DateTime CreatedAt);
+
 public record ProductDetailPageDto(
     int Id, string Name, string Slug, string Description,
     decimal Price, decimal? PreviousPrice, bool IsOnSale, int Stock,
-    string ManufacturerName, string? ManufacturerLogoPath,
+    string ManufacturerName, string? ManufacturerLogoPath, string Model,
     NamedSlugDto Category, NamedSlugDto Subcategory,
     IReadOnlyList<string> DeliveryMethods,
     IReadOnlyList<string> Images,
     IReadOnlyList<SpecificationItemDto> Specifications,
-    IReadOnlyList<ProductCardDto> Similar);
+    IReadOnlyList<ProductCardDto> Similar,
+    IReadOnlyList<ReviewDto> Reviews,
+    IReadOnlyList<ShopStockDto> Shops);
+
+/// <summary>Valorile existente, pentru sugestiile din panoul de filtre.</summary>
+public record FacetValueDto(string Value, int Count);
+
+public record SpecFacetDto(string Name, IReadOnlyList<FacetValueDto> Values);
+
+public record RatingFacetDto(int MinRating, int Count);
+
+/// <summary>Filtrele de magazin disponibile pentru categoria curenta, cu numarul de produse la fiecare.</summary>
+public record FacetsDto(
+    IReadOnlyList<FacetValueDto> Brands,
+    decimal? MinPrice,
+    decimal? MaxPrice,
+    int InStock,
+    int OnSale,
+    IReadOnlyList<FacetValueDto> Delivery,
+    IReadOnlyList<RatingFacetDto> Ratings,
+    IReadOnlyList<SpecFacetDto> Specs);
+
+public record FilterOptionsDto(IReadOnlyList<string> Suppliers, IReadOnlyList<string> Models);
 
 public record HomeDto(
     IReadOnlyList<PublicCategoryDto> Categories,
@@ -41,6 +71,8 @@ public record HomeDto(
 
 public static class CatalogMapping
 {
+    
+
     public static PublicSubcategoryDto ToPublic(this Subcategory s) =>
         new(s.Id, s.Name, s.Slug, s.ImagePath);
 
