@@ -65,6 +65,9 @@ public record FacetsDto(
 
 public record FilterOptionsDto(IReadOnlyList<string> Suppliers, IReadOnlyList<string> Models);
 
+/// <summary>Valorile existente, pentru sugestiile din panoul de filtre.</summary>
+public record FilterOptionsDto(IReadOnlyList<string> Suppliers, IReadOnlyList<string> Models);
+
 public record HomeDto(
     IReadOnlyList<PublicCategoryDto> Categories,
     IReadOnlyList<ProductCardDto> FeaturedProducts);

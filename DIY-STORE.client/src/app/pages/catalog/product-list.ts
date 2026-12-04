@@ -7,6 +7,7 @@ import { catchError, merge, of, switchMap, tap } from 'rxjs';
 import { CatalogApi } from '../../core/catalog-api';
 import { Facets, ProductPage, ProductQuery, PublicCategory } from '../../core/catalog.models';
 import { extractErrors } from '../../core/http-errors';
+import { FilterPanel } from './filter-panel';
 import { ProductCard } from '../../shared/product-card/product-card';
 import { FacetSidebar, valuesOf } from './facet-sidebar';
 import { FilterPanel } from './filter-panel';

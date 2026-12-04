@@ -48,6 +48,7 @@ export class CatalogApi {
     });
   }
 
+
   filterOptions(): Observable<FilterOptions> {
     return this.http.get<FilterOptions>('/api/catalog/filter-options');
   }
