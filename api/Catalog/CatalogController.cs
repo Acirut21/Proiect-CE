@@ -74,30 +74,24 @@ public class CatalogController(AppDbContext db) : ControllerBase
     [HttpGet("products")]
     public async Task<ActionResult<ProductPageDto>> Products(
         string? cat, string? sub, decimal? minPrice, decimal? maxPrice,
-        bool onSale = false, int perPage = DefaultPageSize, int page = 1, string? filter = null,
-        [FromQuery] string[]? brand = null, bool inStock = false, int minRating = 0,
+        bool onSale = false, int perPage = DefaultPageSize, int page = 1,
+        [FromQuery] string[]? brand = null, bool inStock = false,
         [FromQuery] string[]? delivery = null, [FromQuery] string[]? spec = null, string? sort = null)
     {
-        if (!ProductFilter.TryParse(filter, out var parsed, out var problem))
-            return BadRequest(new ErrorResponse([problem!]));
-
-        var facets = ProductFacets.From(brand, inStock, minRating, delivery, spec);
+        var facets = ProductFacets.From(brand, inStock, delivery, spec);
         var title = await TitleAsync(cat, sub);
-        return await PageAsync(db.Products.AsNoTracking(), cat, sub, minPrice, maxPrice, onSale, parsed, facets, sort, perPage, page, title);
+        return await PageAsync(db.Products.AsNoTracking(), cat, sub, minPrice, maxPrice, onSale, facets, sort, perPage, page, title);
     }
 
     /// <summary>Produsele la reducere, optional pe o singura categorie (pagina Promotions).</summary>
     [HttpGet("promotions")]
     public async Task<ActionResult<ProductPageDto>> Promotions(
         string? cat, decimal? minPrice, decimal? maxPrice, int perPage = DefaultPageSize, int page = 1,
-        string? filter = null, [FromQuery] string[]? brand = null, bool inStock = false, int minRating = 0,
+        [FromQuery] string[]? brand = null, bool inStock = false,
         [FromQuery] string[]? delivery = null, [FromQuery] string[]? spec = null, string? sort = null)
     {
-        if (!ProductFilter.TryParse(filter, out var parsed, out var problem))
-            return BadRequest(new ErrorResponse([problem!]));
-
-        var facets = ProductFacets.From(brand, inStock, minRating, delivery, spec);
-        return await PageAsync(db.Products.AsNoTracking(), cat, null, minPrice, maxPrice, true, parsed, facets, sort, perPage, page, "Promotions");
+        var facets = ProductFacets.From(brand, inStock, delivery, spec);
+        return await PageAsync(db.Products.AsNoTracking(), cat, null, minPrice, maxPrice, true, facets, sort, perPage, page, "Promotions");
     }
 
     /// <summary>
@@ -142,17 +136,6 @@ public class CatalogController(AppDbContext db) : ControllerBase
             if (count > 0) delivery.Add(new FacetValueDto(method.ToString(), count));
         }
 
-        // Nota medie pe produs; "4+" numara produsele cu media cel putin 4
-        var averages = await db.Reviews
-            .Where(r => scopeIds.Contains(r.ProductId))
-            .GroupBy(r => r.ProductId)
-            .Select(g => g.Average(r => (double)r.Rating))
-            .ToListAsync();
-        var ratings = new[] { 4, 3, 2, 1 }
-            .Select(min => new RatingFacetDto(min, averages.Count(a => a >= min)))
-            .Where(r => r.Count > 0)
-            .ToList();
-
         // Specificatiile cele mai raspandite (ex. Power, Voltage), fiecare cu valorile ei cele mai frecvente
         var specRows = await db.ProductSpecifications
             .Where(s => scopeIds.Contains(s.ProductId))
@@ -174,28 +157,7 @@ public class CatalogController(AppDbContext db) : ControllerBase
                     .Select(r => new FacetValueDto(r.Value, r.Count)).ToList()))
             .ToList();
 
-        return new FacetsDto(brands, minPrice, maxPrice, inStock, onSale, delivery, ratings, specs);
-    }
-
-    /// <summary>Furnizorii si modelele existente, ca sugestii in panoul de filtre.</summary>
-    [HttpGet("filter-options")]
-    public async Task<ActionResult<FilterOptionsDto>> FilterOptions()
-    {
-        var suppliers = await db.Products.AsNoTracking()
-            .Where(p => p.ManufacturerName != "")
-            .Select(p => p.ManufacturerName)
-            .Distinct()
-            .OrderBy(n => n)
-            .ToListAsync();
-
-        var models = await db.Products.AsNoTracking()
-            .Where(p => p.Model != "")
-            .Select(p => p.Model)
-            .Distinct()
-            .OrderBy(n => n)
-            .ToListAsync();
-
-        return new FilterOptionsDto(suppliers, models);
+        return new FacetsDto(brands, minPrice, maxPrice, inStock, onSale, delivery, specs);
     }
 
     /// <summary>
@@ -241,24 +203,6 @@ public class CatalogController(AppDbContext db) : ControllerBase
             .Take(SimilarCount)
             .ToListAsync();
 
-        var reviews = await db.Reviews
-            .AsNoTracking()
-            .Where(r => r.ProductId == p.Id)
-            .OrderByDescending(r => r.CreatedAt)
-            .ThenByDescending(r => r.Id)
-            .Select(r => new ReviewDto(r.Id, r.User!.UserName ?? "", r.Rating, r.Title, r.Comment, r.CreatedAt))
-            .ToListAsync();
-
-        // Toate magazinele; produsul e "In Stock" doar unde are intrare cu stoc, altfel "Unavailable"
-        var shops = await db.Shops.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
-        var inStockByShop = await db.ProductShopAvailabilities
-            .AsNoTracking()
-            .Where(a => a.ProductId == p.Id)
-            .ToDictionaryAsync(a => a.ShopId, a => a.InStock);
-        var shopStock = shops
-            .Select(s => new ShopStockDto(s.Id, s.City, s.Address, s.Phone, inStockByShop.GetValueOrDefault(s.Id)))
-            .ToList();
-
         var category = p.Subcategory.Category;
 
         return new ProductDetailPageDto(
@@ -270,9 +214,7 @@ public class CatalogController(AppDbContext db) : ControllerBase
             DeliveryNames(p.DeliveryMethods),
             p.Images.OrderBy(i => i.SortOrder).Select(i => i.Path).ToList(),
             p.Specifications.OrderBy(s => s.Id).Select(s => new SpecificationItemDto(s.Name, s.Value)).ToList(),
-            similar.Select(s => s.ToCard()).ToList(),
-            reviews,
-            shopStock);
+            similar.Select(s => s.ToCard()).ToList());
     }
 
     // ── Ajutoare ─────────────────────────────────────────────────────────────
@@ -310,7 +252,7 @@ public class CatalogController(AppDbContext db) : ControllerBase
 
     private async Task<ActionResult<ProductPageDto>> PageAsync(
         IQueryable<Product> products, string? cat, string? sub, decimal? minPrice, decimal? maxPrice,
-        bool onSale, ProductFilter? filter, ProductFacets facets, string? sort, int perPage, int page, string title)
+        bool onSale, ProductFacets facets, string? sort, int perPage, int page, string title)
     {
         if (!PageSizes.Contains(perPage)) perPage = DefaultPageSize;
         if (page < 1) page = 1;
@@ -326,8 +268,6 @@ public class CatalogController(AppDbContext db) : ControllerBase
             products = products.Where(p => p.Price <= maxPrice);
         if (onSale)
             products = products.Where(p => p.IsOnSale);
-        if (filter is not null)
-            products = filter.Apply(products);
         products = facets.Apply(products, db);
 
         var total = await products.CountAsync();

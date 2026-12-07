@@ -23,29 +23,14 @@
     </div>
   </aside>
 
-<app-filter-panel [value]="activeFilter()" [suppliers]="suppliers()" [models]="models()" (applied)="applyFilter($event)" />
-
-@if (error()) {
-  <div class="alert alert-danger" role="alert">{{ error() }}</div>
-} @else if (page(); as p) {
-  <div class="row g-4">
-    @for (product of p.items; track product.id) {
-      <div class="col-6 col-md-3">
-        <app-product-card [product]="product" />
-      </div>
-    } @empty {
-      <div class="col-12 text-center py-5">
-        <p class="text-muted fs-5">No products found.</p>
-      </div>
-    }
-  </div>
-
-  @if (p.totalPages > 1) {
-    <nav class="mt-4" aria-label="Pages">
-      <ul class="pagination justify-content-center">
-        @for (n of pages(); track n) {
-          <li class="page-item" [class.active]="n === p.page">
-            <a class="page-link" [routerLink]="[]" [queryParams]="{ page: n }" queryParamsHandling="merge">{{ n }}</a>
+  <section class="col-lg-9">
+    <form [formGroup]="filters" class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3"
+          (submit)="$event.preventDefault()">
+      <div class="text-muted small" data-testid="result-count">
+        @if (page(); as p) {
+          @if (p.totalCount > 0) {
+            Showing {{ start }}–{{ end }} of {{ p.totalCount }} products
+          }
         }
       </div>
 
@@ -100,8 +85,6 @@
         <button type="button" class="btn btn-link btn-sm" (click)="clearFacets()">Clear all</button>
       </div>
     }
-
-    <app-filter-panel [value]="activeFilter()" [suppliers]="suppliers()" [models]="models()" (applied)="applyFilter($event)" />
 
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>

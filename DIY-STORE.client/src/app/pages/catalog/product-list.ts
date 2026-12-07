@@ -7,10 +7,8 @@ import { catchError, merge, of, switchMap, tap } from 'rxjs';
 import { CatalogApi } from '../../core/catalog-api';
 import { Facets, ProductPage, ProductQuery, PublicCategory } from '../../core/catalog.models';
 import { extractErrors } from '../../core/http-errors';
-import { FilterPanel } from './filter-panel';
 import { ProductCard } from '../../shared/product-card/product-card';
 import { FacetSidebar, valuesOf } from './facet-sidebar';
-import { FilterPanel } from './filter-panel';
 
 interface Chip {
   label: string;
@@ -19,7 +17,7 @@ interface Chip {
 }
 
 /** Parametrii de filtrare din bara laterala; "Clear all" ii goleste pe toti. */
-const FACET_KEYS = ['brand', 'inStock', 'minRating', 'delivery', 'spec', 'minPrice', 'maxPrice'];
+const FACET_KEYS = ['brand', 'inStock', 'delivery', 'spec', 'minPrice', 'maxPrice'];
 
 /**
  * Lista de produse. Aceeasi pagina serveste "/products" (cu filtre pe categorie, subcategorie, pret,
@@ -29,7 +27,7 @@ const FACET_KEYS = ['brand', 'inStock', 'minRating', 'delivery', 'spec', 'minPri
  */
 @Component({
   selector: 'app-product-list',
-  imports: [ReactiveFormsModule, RouterLink, ProductCard, FilterPanel, FacetSidebar],
+  imports: [ReactiveFormsModule, RouterLink, ProductCard, FacetSidebar],
   templateUrl: './product-list.html',
 })
 export class ProductList {
@@ -52,9 +50,6 @@ export class ProductList {
   protected readonly page = signal<ProductPage | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly categories = signal<PublicCategory[]>([]);
-  protected readonly activeFilter = signal('');
-  protected readonly suppliers = signal<string[]>([]);
-  protected readonly models = signal<string[]>([]);
   protected readonly facets = signal<Facets | null>(null);
   /** Mesajul erorii daca filtrele din bara laterala nu s-au putut incarca. */
   protected readonly facetsError = signal<string | null>(null);
@@ -92,7 +87,6 @@ export class ProductList {
         remove: { delivery: valuesOf(q, 'delivery').filter(v => v !== value) },
       });
     if (q['inStock'] === 'true') chips.push({ label: 'In stock', remove: { inStock: null } });
-    if (q['minRating']) chips.push({ label: `${q['minRating']}★ & up`, remove: { minRating: null } });
     return chips;
   });
 
@@ -100,14 +94,6 @@ export class ProductList {
   private facetScope = '';
 
   constructor() {
-    this.api.filterOptions().subscribe({
-      next: options => {
-        this.suppliers.set(options.suppliers);
-        this.models.set(options.models);
-      },
-      error: () => undefined,
-    });
-
     if (this.isPromotions) {
       this.api.categories().subscribe({ next: list => this.categories.set(list), error: () => undefined });
     }
@@ -127,7 +113,6 @@ export class ProductList {
         tap(query => {
           this.current = query;
           this.query.set(query);
-          this.activeFilter.set(query['filter'] ?? '');
           this.error.set(null);
           this.page.set(null);
           this.filters.patchValue({
@@ -194,27 +179,11 @@ export class ProductList {
       else query[key] = value;
     }
 
-    if (value.perPage !== '12') query['perPage'] = value.perPage;
-    // Campurile de tip number dau numar (sau null cand sunt goale), nu text
-    const minPrice = String(value.minPrice ?? '').trim();
-    const maxPrice = String(value.maxPrice ?? '').trim();
-    if (minPrice) query['minPrice'] = minPrice;
-    if (maxPrice) query['maxPrice'] = maxPrice;
-
-    if (this.current['filter']) query['filter'] = this.current['filter'];
-
     void this.router.navigate([], { relativeTo: this.route, queryParams: query });
   }
 
   protected clearFacets(): void {
     this.patch(Object.fromEntries(FACET_KEYS.map(key => [key, null])));
-  }
-
-  /** Filtrul avansat se aplica din panou; revine la prima pagina. */
-  protected applyFilter(text: string): void {
-    const { filter: _old, ...rest } = this.current;
-    this.current = text ? { ...rest, filter: text } : rest;
-    this.apply();
   }
 
   /** Filtrele din bara laterala depind doar de categoria si subcategoria curenta, nu si de alegeri. */

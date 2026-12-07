@@ -48,10 +48,6 @@ export class FacetSidebar {
     this.changed.emit({ inStock: this.query()['inStock'] === 'true' ? null : 'true' });
   }
 
-  protected setRating(minimum: number): void {
-    this.changed.emit({ minRating: this.query()['minRating'] === String(minimum) ? null : String(minimum) });
-  }
-
   protected applyPrice(): void {
     this.changed.emit({ minPrice: this.min().trim() || null, maxPrice: this.max().trim() || null });
   }

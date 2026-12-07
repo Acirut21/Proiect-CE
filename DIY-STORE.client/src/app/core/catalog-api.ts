@@ -2,11 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  FilterOptions,
   Facets,
-  Review,
-  ReviewRequest,
-
   HomeData,
   ProductDetailPage,
   ProductPage,
@@ -39,19 +35,10 @@ export class CatalogApi {
     return this.http.get<ProductPage>('/api/catalog/promotions', { params: toParams(query) });
   }
 
-  addReview(request: ReviewRequest): Observable<Review> {
-    return this.http.post<Review>('/api/reviews', request);
-  }
-
   facets(scope: { cat?: string; sub?: string; promotions?: boolean }): Observable<Facets> {
     return this.http.get<Facets>('/api/catalog/facets', {
       params: toParams({ cat: scope.cat, sub: scope.sub, promotions: scope.promotions ? 'true' : undefined } as ProductQuery),
     });
-  }
-
-
-  filterOptions(): Observable<FilterOptions> {
-    return this.http.get<FilterOptions>('/api/catalog/filter-options');
   }
 
   search(q: string): Observable<ProductPage> {

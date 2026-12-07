@@ -66,23 +66,6 @@
         </section>
       }
 
-      <!-- Nota -->
-      @if (f.ratings.length > 0) {
-        <section class="mb-4" data-testid="facet-ratings">
-          <h3 class="h6 fw-bold">Customer rating</h3>
-          @for (item of f.ratings; track item.minRating) {
-            <div class="form-check">
-              <input [id]="'facet-rating-' + item.minRating" type="radio" name="facet-rating" class="form-check-input"
-                     [checked]="query()['minRating'] === '' + item.minRating" (click)="setRating(item.minRating)">
-              <label [for]="'facet-rating-' + item.minRating" class="form-check-label">
-                <span class="text-warning">{{ '★'.repeat(item.minRating) }}</span>&amp; up
-                <span class="text-muted">({{ item.count }})</span>
-              </label>
-            </div>
-          }
-        </section>
-      }
-
       <!-- Specificatii (putere etc.) -->
       @for (spec of f.specs; track spec.name) {
         <section class="mb-4" data-testid="facet-spec">

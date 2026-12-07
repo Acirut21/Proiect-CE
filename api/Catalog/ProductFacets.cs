@@ -4,7 +4,7 @@ using DiyStore.Api.Persistence;
 namespace DiyStore.Api.Catalog;
 
 /// <summary>
-/// Filtrele de magazin alese din bara laterala: producator, disponibilitate, livrare, nota minima si
+/// Filtrele de magazin alese din bara laterala: producator, disponibilitate, livrare si
 /// specificatii (putere etc.). In cadrul unui filtru valorile alese se aduna (SAU: Bosch sau Makita);
 /// intre filtre diferite trebuie sa fie toate adevarate (SI).
 /// </summary>
@@ -14,7 +14,6 @@ public class ProductFacets
 
     public IReadOnlyList<string> Brands { get; init; } = [];
     public bool InStock { get; init; }
-    public int MinRating { get; init; }
     public IReadOnlyList<DeliveryMethod> Delivery { get; init; } = [];
 
     /// <summary>Specificatii alese, grupate pe nume: "Putere" -> ["800 W", "1200 W"].</summary>
@@ -22,7 +21,7 @@ public class ProductFacets
 
     /// <summary>Valorile de specificatie vin ca "Nume|Valoare"; cele fara bara se ignora.</summary>
     public static ProductFacets From(
-        string[]? brand, bool inStock, int minRating, string[]? delivery, string[]? spec)
+        string[]? brand, bool inStock, string[]? delivery, string[]? spec)
     {
         var specs = (spec ?? [])
             .Take(MaxValues)
@@ -42,13 +41,12 @@ public class ProductFacets
         {
             Brands = (brand ?? []).Take(MaxValues).Select(b => b.Trim()).Where(b => b.Length > 0).Distinct().ToList(),
             InStock = inStock,
-            MinRating = Math.Clamp(minRating, 0, 5),
             Delivery = methods,
             Specs = specs
         };
     }
 
-    public bool IsEmpty => Brands.Count == 0 && !InStock && MinRating == 0 && Delivery.Count == 0 && Specs.Count == 0;
+    public bool IsEmpty => Brands.Count == 0 && !InStock && Delivery.Count == 0 && Specs.Count == 0;
 
     public IQueryable<Product> Apply(IQueryable<Product> products, AppDbContext db)
     {
@@ -66,16 +64,6 @@ public class ProductFacets
             // Produsul trebuie sa accepte cel putin una dintre modalitatile alese
             var any = Delivery.Aggregate(DeliveryMethod.None, (all, m) => all | m);
             products = products.Where(p => (p.DeliveryMethods & any) != DeliveryMethod.None);
-        }
-
-        if (MinRating > 0)
-        {
-            var minimum = (double)MinRating;
-            var rated = db.Reviews
-                .GroupBy(r => r.ProductId)
-                .Where(g => g.Average(r => (double)r.Rating) >= minimum)
-                .Select(g => g.Key);
-            products = products.Where(p => rated.Contains(p.Id));
         }
 
         foreach (var (name, values) in Specs)
